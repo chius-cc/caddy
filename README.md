@@ -10,6 +10,7 @@ Custom multi-arch Caddy Docker image with DNS-01, Cloudflare, WebDAV, Layer4, Ra
 
 [![Docker Build](https://github.com/chius-cc/caddy/actions/workflows/docker.yml/badge.svg)](https://github.com/chius-cc/caddy/actions/workflows/docker.yml)
 [![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/chius-cc/caddy/pkgs/container/caddy)
+[![Docker Hub](https://img.shields.io/docker/v/chiuscc/caddy?sort=semver&label=Docker%20Hub&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/chiuscc/caddy)
 [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](#tags)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -46,7 +47,7 @@ Custom multi-arch Caddy Docker image with DNS-01, Cloudflare, WebDAV, Layer4, Ra
 name: caddy
 services:
   caddy:
-    image: ghcr.io/chius-cc/caddy:2.11.9
+    image: chiuscc/caddy:2.11.9 # or ghcr.io/chius-cc/caddy:2.11.9
     container_name: caddy
     restart: unless-stopped
     network_mode: host
@@ -69,10 +70,12 @@ services:
 ### Pull Commands
 
 ```bash
-# Latest stable build
-docker pull ghcr.io/chius-cc/caddy:latest
+# Docker Hub (recommended if GHCR is unreachable)
+docker pull chiuscc/caddy:latest
+docker pull chiuscc/caddy:2.11.9
 
-# Pinned Caddy release
+# GitHub Container Registry (GHCR)
+docker pull ghcr.io/chius-cc/caddy:latest
 docker pull ghcr.io/chius-cc/caddy:2.11.9
 ```
 
@@ -86,7 +89,9 @@ docker pull ghcr.io/chius-cc/caddy:2.11.9
 
 ## 🔄 Syncing to Docker Hub
 
-The workflow automatically mirrors all tags to `docker.io/<DOCKERHUB_USERNAME>/caddy` when both repository secrets below exist in **Settings → Secrets and variables → Actions**:
+This repository currently mirrors all published tags to [`docker.io/chiuscc/caddy`](https://hub.docker.com/r/chiuscc/caddy) alongside GHCR.
+
+If you fork this repository, add the two repository secrets below in **Settings → Secrets and variables → Actions** to mirror tags to your own Docker Hub namespace (`docker.io/<DOCKERHUB_USERNAME>/caddy`):
 
 | Secret | Description |
 |---|---|

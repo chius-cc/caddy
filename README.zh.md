@@ -10,6 +10,7 @@
 
 [![Docker Build](https://github.com/chius-cc/caddy/actions/workflows/docker.yml/badge.svg)](https://github.com/chius-cc/caddy/actions/workflows/docker.yml)
 [![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/chius-cc/caddy/pkgs/container/caddy)
+[![Docker Hub](https://img.shields.io/docker/v/chiuscc/caddy?sort=semver&label=Docker%20Hub&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/chiuscc/caddy)
 [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](#标签规则)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -46,7 +47,7 @@
 name: caddy
 services:
   caddy:
-    image: ghcr.io/chius-cc/caddy:2.11.9
+    image: chiuscc/caddy:2.11.9 # 或 ghcr.io/chius-cc/caddy:2.11.9
     container_name: caddy
     restart: unless-stopped
     network_mode: host
@@ -69,10 +70,12 @@ services:
 ### 拉取镜像
 
 ```bash
-# 拉取最新稳定版
-docker pull ghcr.io/chius-cc/caddy:latest
+# Docker Hub（国内推荐，支持配合镜像加速源拉取）
+docker pull chiuscc/caddy:latest
+docker pull chiuscc/caddy:2.11.9
 
-# 拉取指定 Caddy 版本
+# GitHub Container Registry (GHCR)
+docker pull ghcr.io/chius-cc/caddy:latest
 docker pull ghcr.io/chius-cc/caddy:2.11.9
 ```
 
@@ -86,7 +89,9 @@ docker pull ghcr.io/chius-cc/caddy:2.11.9
 
 ## 🔄 同步至 Docker Hub
 
-在仓库 **Settings → Secrets and variables → Actions** 中添加以下两个 Secret 后，工作流会自动把所有标签同步推送到 `docker.io/<DOCKERHUB_USERNAME>/caddy`：
+本仓库当前已开启双端同步，所有标签均会同步推送至 [`docker.io/chiuscc/caddy`](https://hub.docker.com/r/chiuscc/caddy)。
+
+如果你 Fork 了本仓库并希望推送到自己的 Docker Hub 命名空间（`docker.io/<DOCKERHUB_USERNAME>/caddy`），在仓库 **Settings → Secrets and variables → Actions** 中添加以下两个 Secret 即可：
 
 | Secret 名称 | 说明 |
 |---|---|
