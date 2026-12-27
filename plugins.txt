@@ -1,0 +1,16 @@
+# DNS providers (ACME DNS-01)
+github.com/caddy-dns/alidns
+github.com/caddy-dns/cloudflare
+
+# Cloudflare trusted proxy IPs
+github.com/WeidiDeng/caddy-cloudflare-ip
+
+# Core utilities & Layer 4
+github.com/mholt/caddy-webdav
+github.com/mholt/caddy-l4
+
+# Security & traffic control
+github.com/mholt/caddy-ratelimit
+github.com/hslatman/caddy-crowdsec-bouncer/http
+github.com/hslatman/caddy-crowdsec-bouncer/layer4
+github.com/porech/caddy-maxmind-geolocation

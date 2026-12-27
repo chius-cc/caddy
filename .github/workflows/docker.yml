@@ -1,0 +1,164 @@
+name: Build and Publish Caddy Image
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Every Sunday at 19:00 UTC (Monday 03:00 UTC+8)
+    - cron: '0 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      caddy_version:
+        description: "Caddy version (e.g. 2.11.9) or 'auto' for latest stable release"
+        required: false
+        default: "auto"
+        type: string
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve build metadata
+        id: meta
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_CADDY_VERSION: ${{ inputs.caddy_version }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          fallback_ver="$(tr -d '[:space:]' < CADDY_VERSION)"
+          req_ver="$(printf '%s' "${INPUT_CADDY_VERSION:-auto}" | tr -d '[:space:]')"
+          req_ver="${req_ver#v}"
+          ver=""
+
+          if [ -z "$req_ver" ] || [ "$req_ver" = "auto" ]; then
+            latest_tag=$(curl -fsSL \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/caddyserver/caddy/releases/latest" \
+              | jq -r '.tag_name // empty' || true)
+            candidate="${latest_tag#v}"
+            if [[ "$candidate" =~ ^2\.[0-9]+\.[0-9]+$ ]] \
+              && curl -fsSI -o /dev/null "https://hub.docker.com/v2/repositories/library/caddy/tags/${candidate}-builder-alpine" \
+              && curl -fsSI -o /dev/null "https://hub.docker.com/v2/repositories/library/caddy/tags/${candidate}-alpine"; then
+              ver="$candidate"
+            else
+              echo "Could not verify latest Caddy Docker tags (candidate='${candidate}'); falling back to ${fallback_ver}"
+              ver="$fallback_ver"
+            fi
+          else
+            ver="$req_ver"
+          fi
+
+          date_tag="$(date -u +%Y%m%d)"
+          echo "caddy_version=${ver}" >> "$GITHUB_OUTPUT"
+          echo "date_tag=${date_tag}" >> "$GITHUB_OUTPUT"
+
+          if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            dh_user="$(printf '%s' "${DOCKERHUB_USERNAME}" | tr '[:upper:]' '[:lower:]')"
+            echo "dockerhub_enabled=true" >> "$GITHUB_OUTPUT"
+            echo "dockerhub_user=${dh_user}" >> "$GITHUB_OUTPUT"
+          else
+            dh_user=""
+            echo "dockerhub_enabled=false" >> "$GITHUB_OUTPUT"
+            echo "dockerhub_user=" >> "$GITHUB_OUTPUT"
+          fi
+
+          {
+            echo "tags<<EOF"
+            echo "ghcr.io/chius-cc/caddy:${ver}"
+            echo "ghcr.io/chius-cc/caddy:${ver}-${date_tag}"
+            echo "ghcr.io/chius-cc/caddy:latest"
+            if [ -n "$dh_user" ]; then
+              echo "docker.io/${dh_user}/caddy:${ver}"
+              echo "docker.io/${dh_user}/caddy:${ver}-${date_tag}"
+              echo "docker.io/${dh_user}/caddy:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved Caddy version: ${ver} (date tag: ${date_tag})"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build amd64 smoke-test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: caddy-verify:local
+          build-args: |
+            CADDY_VERSION=${{ steps.meta.outputs.caddy_version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify Caddy version and compiled plugins
+        run: |
+          docker run --rm caddy-verify:local caddy version
+          modules=$(docker run --rm caddy-verify:local caddy list-modules --packages)
+          echo "$modules" | grep -v "github.com/caddyserver/caddy/v2"
+          for mod in \
+            dns.providers.alidns \
+            dns.providers.cloudflare \
+            http.ip_sources.cloudflare \
+            http.handlers.webdav \
+            layer4 \
+            http.handlers.rate_limit \
+            http.handlers.crowdsec \
+            layer4.matchers.crowdsec \
+            http.matchers.maxmind_geolocation; do
+            echo "$modules" | grep -qE "^${mod} " || { echo "Missing module: $mod"; exit 1; }
+          done
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: steps.meta.outputs.dockerhub_enabled == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push multi-arch images
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            CADDY_VERSION=${{ steps.meta.outputs.caddy_version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=https://github.com/chius-cc/caddy
+            org.opencontainers.image.description=Custom multi-arch Caddy Docker image with DNS, Cloudflare, WebDAV, Layer4, Rate Limit, CrowdSec, and GeoIP plugins
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ steps.meta.outputs.caddy_version }}
