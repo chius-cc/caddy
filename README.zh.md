@@ -6,19 +6,20 @@
 
 # caddy
 
-多架构自用 Caddy 定制镜像仓库，集成阿里云/Cloudflare DNS、CF 回源 IP、WebDAV、L4、限流、CrowdSec 与 GeoIP 插件。
+多架构自用 Caddy 定制镜像与多平台独立二进制仓库，集成阿里云/Cloudflare DNS、CF 回源 IP、WebDAV、L4、限流、CrowdSec 与 GeoIP 插件。
 
 [![Docker Build](https://github.com/chius-cc/caddy/actions/workflows/docker.yml/badge.svg)](https://github.com/chius-cc/caddy/actions/workflows/docker.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/chius-cc/caddy?label=Release&logo=github)](https://github.com/chius-cc/caddy/releases/latest)
 [![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/chius-cc/caddy/pkgs/container/caddy)
 [![Docker Hub](https://img.shields.io/docker/v/chiuscc/caddy?sort=semver&label=Docker%20Hub&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/chiuscc/caddy)
-[![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](#标签规则)
+[![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS%20%7C%20windows-blue)](#独立二进制安装)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 </div>
 
 ## ✨ 核心特性
 
-- **双架构原生交叉编译**：同时发布 `linux/amd64` 与 `linux/arm64` 镜像，利用 Go 交叉编译与 BuildKit 缓存快速构建。
+- **多架构容器 + 六平台独立二进制**：发布 `linux/amd64` 与 `linux/arm64` 容器镜像，并在 [GitHub Releases](https://github.com/chius-cc/caddy/releases/latest) 同步产出 Linux、macOS、Windows（`amd64` / `arm64`）独立可执行文件。
 - **每周自动重建**：每周日定时跟进上游 Caddy 稳定版、插件更新与 Alpine 安全补丁，也支持手动指定版本号触发。
 - **推送前模块自检**：每次构建推送前先校验 `caddy version` 与 `plugins.txt` 中的全部模块是否注册成功。
 - **GHCR + Docker Hub 双仓库同步**：默认发布至 GitHub Container Registry；配置好凭据后自动双推到 Docker Hub，方便国内环境通过加速源拉取。
@@ -77,6 +78,28 @@ docker pull chiuscc/caddy:2.11.9
 # GitHub Container Registry (GHCR)
 docker pull ghcr.io/chius-cc/caddy:latest
 docker pull ghcr.io/chius-cc/caddy:2.11.9
+```
+
+### 独立二进制安装
+
+每次构建均会在 [GitHub Releases](https://github.com/chius-cc/caddy/releases/latest) 发布 `linux`、`darwin`、`windows`（`amd64` / `arm64`）压缩包及 `checksums.txt`：
+
+```bash
+# 以 Linux x86_64 为例下载并校验
+curl -fsSLO https://github.com/chius-cc/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
+curl -fsSLO https://github.com/chius-cc/caddy/releases/download/v2.11.9/checksums.txt
+grep caddy_2.11.9_linux_amd64.tar.gz checksums.txt | sha256sum -c -
+tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
+```
+
+在 Debian / Ubuntu 宿主机上若已通过 APT 安装官方 `caddy` 包，可通过官方推荐的 `dpkg-divert` 无损替换为定制版（后续执行 `apt upgrade` 不会被覆盖，同时继续复用 `caddy.service`）：
+
+```bash
+sudo dpkg-divert --divert /usr/bin/caddy.default --rename /usr/bin/caddy
+sudo install -m 0755 caddy /usr/bin/caddy.custom
+sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.default 10
+sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.custom 50
+sudo systemctl restart caddy
 ```
 
 ## 🏷️ 标签规则

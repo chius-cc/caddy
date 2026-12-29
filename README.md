@@ -6,19 +6,20 @@
 
 # caddy
 
-Custom multi-arch Caddy Docker image with DNS-01, Cloudflare, WebDAV, Layer4, Rate Limit, CrowdSec, and GeoIP plugins baked in.
+Custom multi-arch Caddy Docker image and standalone binaries with DNS-01, Cloudflare, WebDAV, Layer4, Rate Limit, CrowdSec, and GeoIP plugins baked in.
 
 [![Docker Build](https://github.com/chius-cc/caddy/actions/workflows/docker.yml/badge.svg)](https://github.com/chius-cc/caddy/actions/workflows/docker.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/chius-cc/caddy?label=Release&logo=github)](https://github.com/chius-cc/caddy/releases/latest)
 [![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/chius-cc/caddy/pkgs/container/caddy)
 [![Docker Hub](https://img.shields.io/docker/v/chiuscc/caddy?sort=semver&label=Docker%20Hub&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/chiuscc/caddy)
-[![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](#tags)
+[![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS%20%7C%20windows-blue)](#standalone-binaries)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 </div>
 
 ## ✨ Features
 
-- **Multi-Arch Native Cross-Compile**: Publishes `linux/amd64` and `linux/arm64` images built cleanly via Go cross-compilation.
+- **Multi-Arch Containers & 6-Platform Binaries**: Publishes `linux/amd64` & `linux/arm64` container images plus standalone binaries for Linux, macOS, and Windows (`amd64` & `arm64`) on [GitHub Releases](https://github.com/chius-cc/caddy/releases/latest).
 - **Weekly Automated Rebuilds**: Tracks upstream Caddy releases, plugin updates, and Alpine security patches every week (`workflow_dispatch` also accepts custom versions).
 - **Pre-Push Module Verification**: Every workflow run validates `caddy version` and checks that all plugins in `plugins.txt` are registered before pushing.
 - **Dual-Registry Ready**: Publishes to GitHub Container Registry by default and optionally mirrors every tag to Docker Hub when credentials are configured.
@@ -77,6 +78,28 @@ docker pull chiuscc/caddy:2.11.9
 # GitHub Container Registry (GHCR)
 docker pull ghcr.io/chius-cc/caddy:latest
 docker pull ghcr.io/chius-cc/caddy:2.11.9
+```
+
+### Standalone Binaries
+
+Prebuilt archives (`linux`, `darwin`, `windows` × `amd64`, `arm64`) and `checksums.txt` are attached to each [GitHub Release](https://github.com/chius-cc/caddy/releases/latest):
+
+```bash
+# Download and extract on Linux x86_64
+curl -fsSLO https://github.com/chius-cc/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
+curl -fsSLO https://github.com/chius-cc/caddy/releases/download/v2.11.9/checksums.txt
+grep caddy_2.11.9_linux_amd64.tar.gz checksums.txt | sha256sum -c -
+tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
+```
+
+To safely replace an APT-managed `/usr/bin/caddy` on Debian/Ubuntu without losing `caddy.service` on future `apt upgrade` runs, use `dpkg-divert`:
+
+```bash
+sudo dpkg-divert --divert /usr/bin/caddy.default --rename /usr/bin/caddy
+sudo install -m 0755 caddy /usr/bin/caddy.custom
+sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.default 10
+sudo update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.custom 50
+sudo systemctl restart caddy
 ```
 
 ## 🏷️ Tags
