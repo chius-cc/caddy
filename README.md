@@ -20,7 +20,7 @@ Custom multi-arch Caddy Docker image and standalone binaries with DNS-01, Cloudf
 ## ✨ Features
 
 - **Multi-Arch Containers & 6-Platform Binaries**: Publishes `linux/amd64` & `linux/arm64` container images plus standalone binaries for Linux, macOS, and Windows (`amd64` & `arm64`) on [GitHub Releases](https://github.com/chius-cc/caddy/releases/latest).
-- **Weekly Automated Rebuilds**: Tracks upstream Caddy releases, plugin updates, and Alpine security patches every week (`workflow_dispatch` also accepts custom versions).
+- **Controlled On-Demand Releases**: Triggered only on reviewed code changes or manual `workflow_dispatch` runs (accepting `auto` or a pinned Caddy version), preventing unattended upstream churn.
 - **Pre-Push Module Verification**: Every workflow run validates `caddy version` and checks that all plugins in `plugins.txt` are registered before pushing.
 - **Dual-Registry Ready**: Publishes to GitHub Container Registry by default and optionally mirrors every tag to Docker Hub when credentials are configured.
 
@@ -107,7 +107,7 @@ sudo systemctl restart caddy
 | Tag Pattern | Example | Description |
 |---|---|---|
 | `<version>` | `2.11.9` | Latest build for that Caddy release |
-| `<version>-<YYYYMMDD>` | `2.11.9-20261227` | Immutable weekly/snapshot build |
+| `<version>-<YYYYMMDD>` | `2.11.9-20261227` | Immutable date-stamped snapshot build |
 | `latest` | `latest` | Latest stable release from the `main` branch |
 
 ## 🔄 Syncing to Docker Hub

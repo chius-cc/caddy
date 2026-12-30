@@ -20,7 +20,7 @@
 ## ✨ 核心特性
 
 - **多架构容器 + 六平台独立二进制**：发布 `linux/amd64` 与 `linux/arm64` 容器镜像，并在 [GitHub Releases](https://github.com/chius-cc/caddy/releases/latest) 同步产出 Linux、macOS、Windows（`amd64` / `arm64`）独立可执行文件。
-- **每周自动重建**：每周日定时跟进上游 Caddy 稳定版、插件更新与 Alpine 安全补丁，也支持手动指定版本号触发。
+- **按需受控发版**：仅在代码变更推送或手动触发 `workflow_dispatch`（支持 `auto` 自动解析最新版或指定版本号）时构建，避免无人值守自动追新引入上游波动。
 - **推送前模块自检**：每次构建推送前先校验 `caddy version` 与 `plugins.txt` 中的全部模块是否注册成功。
 - **GHCR + Docker Hub 双仓库同步**：默认发布至 GitHub Container Registry；配置好凭据后自动双推到 Docker Hub，方便国内环境通过加速源拉取。
 
